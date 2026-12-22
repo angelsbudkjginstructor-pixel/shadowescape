@@ -246,7 +246,9 @@ export function createFunUI(c) {
   }
   // remember the order of the lights
   function miniLights(g) {
-    const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+    // never the same light twice in a row: on a slow laptop two quick flashes would look like one
+    const seq = [Math.floor(Math.random() * 4)];
+    while (seq.length < 4) seq.push((seq[seq.length - 1] + 1 + Math.floor(Math.random() * 3)) % 4);
     let round = 2, pos = 0, busy = true;
     setMini('💡 Memory lights', 'Watch the lights. Then press them in the same order. (Keys 1 2 3 4 work too)', '<div id="pads">' + SHAPES.map((s, i) => '<button class="pad" data-i="' + i + '" style="--c:' + COLS[i] + '">' + s + '<small>' + (i + 1) + '</small></button>').join('') + '</div>');
     const pads = [...$('mgArea').querySelectorAll('.pad')];
