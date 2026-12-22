@@ -1,0 +1,1 @@
+{"name":"shadow-escape","version":"1.0.0","private":true,"type":"module","scripts":{"build":"bash build.sh"},"dependencies":{"peerjs":"^1.5.5","three":"0.187.0"},"devDependencies":{"@babel/generator":"^8.1.9","@babel/parser":"^8.1.9","@babel/traverse":"^8.1.8","@babel/types":"^8.1.8","esbuild":"latest","playwright":"^1.66.1","prettier":"^3.10.3"}}
