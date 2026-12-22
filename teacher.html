@@ -94,6 +94,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
             <label>Emergency meetings each<input type="number" id="cfgEmerg" value="1" min="0" max="3" style="width:90px"></label>
             <label>Round time limit (minutes, 0 = none)<input type="number" id="cfgLimit" value="15" min="0" max="60" style="width:90px"></label>
             <label>Graphics style<select id="cfgLook"><option value="auto" selected>Auto - richer look on laptops that can handle it</option><option value="classic">Classic only - the simple, fastest look for everyone</option></select></label>
+            <label class="chk" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cfgEvents" checked> 🎉 Surprise events (automatic)</label>
+            <label class="chk" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cfgMinis" checked> 🧩 Mini-games in tasks</label>
             <label>Scare level<select id="cfgScare"><option value="2" selected>Fully scary</option><option value="1">Spooky (no jump scares)</option><option value="0">Calm</option></select></label>
           </div></div>
         <button class="btn" id="btnStart" disabled style="font-size:20px;padding:14px 34px">▶ START GAME</button>
@@ -117,6 +119,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <button class="btn" id="btnEnd" style="margin-left:auto">⏹ End round</button>
       </div>
     </div>
+    <div class="panel"><h3>🎉 Surprise events</h3>
+      <div class="row" style="align-items:center"><span id="evBtns"></span>
+        <label class="chk" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="evAuto" checked> Automatic</label>
+        <span id="evInfo" class="muted"></span></div></div>
     <div class="grid" style="grid-template-columns:1fr 330px">
       <div class="panel"><h3>Students</h3><table id="gTable"></table></div>
       <div><div class="panel"><h3>Map view</h3><canvas id="mini" width="300" height="400" style="width:100%;border-radius:8px"></canvas></div></div>

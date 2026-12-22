@@ -69,6 +69,10 @@ const MUSIC_ALIAS = {
   hotel: 'mansion',
   bunker: 'school',
   carnival: 'mansion',
+  ship: 'asylum',
+  mall: 'carnival',
+  museum: 'mansion',
+  train: 'bunker',
 };
 function initAudio() {
   if (ctx) {
@@ -262,6 +266,21 @@ const sfx = {
   },
   thud() {
     tone('sine', 70, 35, 0.35, 0.2, Math.random() * 2 - 1);
+  },
+  // low rumble for big waves and train tunnels
+  rumble(secs) {
+    noise(secs || 4, 'lowpass', 140, 70, 0.35);
+    tone('sine', 48, 36, secs || 4, 0.16);
+  },
+  coin() {
+    tone('square', 988, 988, 0.08, 0.05);
+    tone('square', 1319, 1319, 0.22, 0.05, 0, 0.08);
+  },
+  power() {
+    [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, 0.16, 0.12, 0, i * 0.07));
+  },
+  pad(i) {
+    tone('sine', [392, 494, 587, 784][i], [392, 494, 587, 784][i], 0.3, 0.14);
   },
   whisper() {
     for (let i = 0; i < 4; i++) noise(0.35, 'bandpass', 1500 + Math.random() * 1500, 2500, 0.05, Math.random() * 2 - 1, i * 0.3, 4);

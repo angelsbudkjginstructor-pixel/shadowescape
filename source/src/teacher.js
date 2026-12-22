@@ -1,6 +1,7 @@
 import { sampleQuestions, $, QuestionDeck, shuffle, loadSheet } from './questions.js';
 import { Peer } from 'peerjs';
-import { JOBS, buildMap, jobById, roomAt, MAP_LIST } from './shared.js';
+import { JOBS, buildMap, jobById, roomAt, MAP_LIST, HATS, EMOTES } from './shared.js';
+import { createFun, EVENTS } from './hostfun.js';
 
 const qp = new URLSearchParams(location.search);
 const esc = (s) =>
@@ -130,6 +131,8 @@ const logEv = (s) => {
   G.log.unshift('[' + Math.floor(G.now / 60) + ':' + String(Math.floor(G.now % 60)).padStart(2, '0') + '] ' + s);
   G.log.length > 60 && G.log.pop();
 };
+// surprise events, power-ups, ghost powers, coins, mini-game checks (see hostfun.js)
+const fun = createFun({ G, send, bcast, plist, dist, logEv, roomAt });
 const doorsStr = () => G.doorOpen.map((o) => (o ? '1' : '0')).join('');
 function lobbyMsg() {
   return {
@@ -139,6 +142,7 @@ function lobbyMsg() {
       id: p.id,
       name: p.name,
       job: p.job,
+      hat: p.hat || '',
       online: p.online,
     })),
   };
@@ -202,6 +206,28 @@ function onMsg(conn, m) {
       case 'warn':
         onWarn(p);
         break;
+      // ----- fun features (hostfun.js) -----
+      case 'hat':
+        if (G.phase === 'lobby') {
+          p.hat = okHat(m.hat);
+          broadcastLobby();
+        }
+        break;
+      case 'mgdone':
+        fun.miniDone(p, m, onAsk);
+        break;
+      case 'gpow':
+        fun.ghostPower(p, m);
+        break;
+      case 'usepu':
+        fun.usePower(p);
+        break;
+      case 'chest':
+        fun.openChest(p, m);
+        break;
+      case 'emote':
+        fun.emote(p, m, EMOTES.some((e) => e.id === m.k));
+        break;
       case 'break':
         onBreak(p, m);
         break;
@@ -211,6 +237,7 @@ function onMsg(conn, m) {
         break;
     }
 }
+const okHat = (h) => (HATS.some((x) => x.id === h) ? h : ''); // only hats that really exist
 function onJoin(conn, m) {
   let name =
     String(m.name || '')
@@ -224,6 +251,7 @@ function onJoin(conn, m) {
         why: 'That name is already in use. Pick another name.',
       });
     ex.conn = conn;
+    if (G.phase === 'lobby') ex.hat = okHat(m.hat);
     ex.online = true;
     conn.__pid = ex.id;
     send(ex, {
@@ -273,6 +301,7 @@ function onJoin(conn, m) {
     id: G.nextId++,
     name: name,
     job: job,
+    hat: okHat(m.hat),
     conn: conn,
     online: true,
     x: 0,
@@ -319,6 +348,8 @@ function readCfg() {
   G.cfg.emerg = n('cfgEmerg', 0, 3, 1);
   G.cfg.limit = n('cfgLimit', 0, 60, 15);
   G.cfg.clues = n('cfgClues', 2, 8, 4);
+  G.cfg.events = $('cfgEvents').checked;
+  G.cfg.minis = $('cfgMinis').checked;
 }
 function questionPool() {
   let pool = G.allQ;
@@ -459,11 +490,13 @@ function startGame() {
   G.hz = {
     next: 35 + Math.random() * 15,
   };
+  fun.reset();
   G.phase = 'play';
   logEv('Game started on ' + G.map.name + (G.cfg.mode === 'survival' ? ' (Survival Mode)' : G.cfg.mode === 'detective' ? ' (Detective Mode)' : ''));
   for (let p of ps) sendStart(p, false);
   showView('game');
   renderGame();
+  $('evAuto').checked = G.cfg.events;
   $('btnMeet').style.display = $('btnSkip').style.display = G.cfg.mode === 'survival' ? 'none' : '';
   G.cfg.mode === 'detective' && ($('btnSkip').style.display = 'none');
   showReveal();
@@ -498,7 +531,9 @@ function sendStart(p, resume) {
       id: o.id,
       name: o.name,
       job: o.job,
+      hat: o.hat || '',
     })),
+    fun: fun.startInfo(p),
     tasks: p.tasks.map((t) => ({
       sid: t.sid,
       done: t.done,
@@ -562,9 +597,12 @@ function escapeP(p) {
   checkAndEnd();
 }
 function onAsk(p, m) {
-  if (G.phase !== 'play' || G.paused || p.escaped) return;
+  if (G.phase !== 'play' || G.paused || (p.escaped && m.kind !== 'ghost')) return;
   let map = G.map;
-  if (m.kind === 'task') {
+  if (m.kind === 'ghost') {
+    // caught (or escaped) students answer questions anywhere to earn ghost energy
+    if (!fun.isHelper(p)) return;
+  } else  if (m.kind === 'task') {
     if (!p.tasks.find((x) => x.sid === m.id && !x.done))
       return send(p, {
         t: 'deny',
@@ -576,6 +614,7 @@ function onAsk(p, m) {
         t: 'deny',
         why: 'Move closer to the task.',
       });
+    if (fun.needMini(p, p.tasks.find((x) => x.sid === m.id))) return; // play the mini-game first
   } else if (m.kind === 'lock') {
     let d = map.doors[m.id];
     if (!d || d.kind !== 'lock' || G.doorOpen[m.id]) return;
@@ -652,7 +691,10 @@ function onAns(p, m) {
   let q = p.pend;
   if (!q || q.qid !== m.qid || G.phase !== 'play') return;
   if (((p.pend = null), m.i === q.ans)) {
-    if ((p.correct++, (p.score += 5), q.kind === 'task')) {
+    p.correct++;
+    fun.onCorrect(p, q); // points, coins, streak and ghost energy
+    if (q.kind === 'ghost') send(p, { t: 'res', qid: q.qid, ok: true, kind: 'ghost' });
+    else if (q.kind === 'task') {
       let t = p.tasks.find((x) => x.sid === q.id);
       t &&
         !t.done &&
@@ -712,10 +754,11 @@ function onAns(p, m) {
     }
   } else {
     p.wrong++;
-    p.score = Math.max(0, p.score - 2);
+    if (q.kind !== 'ghost') p.score = Math.max(0, p.score - 2);
+    fun.onWrong(p, q);
     q.kind === 'boss' && keypadFail(p, 'Wrong answer!');
     let saved = false;
-    if (p.role === 'crew' && p.alive)
+    if (p.role === 'crew' && p.alive && q.kind !== 'ghost')
       if (p.charges.second > 0) (p.charges.second--, (saved = true));
       else {
         G.rage = Math.min(10, G.rage + 1);
@@ -980,7 +1023,11 @@ function hazardTick() {
         }),
         (G.hz.next = G.now + t(60, 120)),
         logEv('Hazard: lightning strike'))
-      : (G.hz.next = 1 / 0);
+      : e === 'wave'
+        ? (bcast({ t: 'hz', k: 'wave', secs: 7 }), (G.hz.next = G.now + t(35, 55)), logEv('Hazard: big wave'))
+        : e === 'tunnel'
+          ? (bcast({ t: 'hz', k: 'tunnel', secs: 8 }), (G.hz.next = G.now + t(45, 65)), logEv('Hazard: the train enters a tunnel'))
+          : (G.hz.next = 1 / 0);
 }
 const gateDoor = () => G.map.doors.find((e) => e.kind === 'gate');
 function keypadFail(e, t) {
@@ -1109,6 +1156,7 @@ function onKill(p, m) {
   v.pend = null;
   p.catches = (p.catches || 0) + 1;
   p.score += 30;
+  fun.coin(p, 3);
   let body = {
     id: v.id,
     x: v.x,
@@ -1395,6 +1443,7 @@ function newAbility(e, t, n) {
   }
 }
 function startMeeting(by, why, victim) {
+  fun.endEvent();
   G.phase = 'meeting';
   G.mt = {
     stage: 'discuss',
@@ -1563,6 +1612,9 @@ function checkAndEnd() {
 }
 function endGame(winner, reason) {
   hideReveal();
+  fun.endEvent();
+  // coins for everybody who played, more for the winning side
+  for (let p of plist()) if (!p.removed) fun.coin(p, (p.role === 'killer') === (winner === 'killer') ? 5 : 2);
   G.phase = 'ended';
   G.mt = null;
   let stats = plist().map((p) => ({
@@ -1634,7 +1686,7 @@ setInterval(() => {
     timeUp();
     return;
   }
-  if ((G.phase === 'meeting' && tickMeeting(), hazardTick(), detTick(dt), G.phase === 'play' && !G.paused && G.killer && G.killer.alive))
+  if ((G.phase === 'meeting' && tickMeeting(), hazardTick(), detTick(dt), fun.tick(dt), G.phase === 'play' && !G.paused && G.killer && G.killer.alive))
     for (let p of plist()) {
       if (p.role !== 'crew' || !p.alive || jobById(p.job).ab !== 'danger') continue;
       let near = dist(p, G.killer) < 8;
@@ -1653,6 +1705,7 @@ setInterval(() => {
     al: runningCount(),
     es: plist().filter((o) => o.escaped).length,
   };
+  fun.snap(base);
   G.limitSec > 0 && (base.tl = Math.max(0, Math.ceil(G.limitSec - G.now)));
   for (let p of plist())
     p.role === 'killer'
@@ -1831,7 +1884,19 @@ function renderGame() {
   $('gTable').innerHTML = '<tr><th>Student</th><th>Role</th><th>Status</th><th>Tasks</th><th>Answers</th><th>Speed</th><th></th></tr>' + rows.join('');
   document.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => removePlayer(+b.dataset.rm)));
   $('gLog').innerHTML = G.log.map((l) => '<div>' + esc(l) + '</div>').join('');
+  renderEvents();
   drawMini();
+}
+// the "Surprise events" buttons on the teacher page
+function renderEvents() {
+  let e = G.ev;
+  if (!e) return;
+  document.querySelectorAll('[data-ev]').forEach((b) => (b.disabled = !!e.cur || G.phase !== 'play' || G.paused));
+  $('evInfo').textContent = e.cur
+    ? 'Now: ' + EVENTS[e.cur] + ' (' + Math.max(0, Math.ceil(e.until - G.now)) + ' s left)'
+    : G.cfg.events
+      ? 'Next automatic event in about ' + Math.max(0, Math.ceil(e.next - G.now)) + ' s'
+      : 'Automatic events are off. Use the buttons.';
 }
 function removePlayer(id) {
   let p = G.players.get(id);
@@ -2051,6 +2116,14 @@ function boot() {
         null,
       );
   });
+  $('evBtns').innerHTML = Object.entries(EVENTS)
+    .map(([k, name]) => '<button class="btn alt" data-ev="' + k + '">' + name + '</button>')
+    .join(' ');
+  document.querySelectorAll('[data-ev]').forEach((b) => b.addEventListener('click', () => (fun.startEvent(b.dataset.ev, true), renderEvents())));
+  $('evAuto').addEventListener('change', () => {
+    G.cfg.events = $('evAuto').checked;
+    renderEvents();
+  });
   $('btnAddTime').addEventListener('click', () => {
     G.limitSec > 0 && (G.phase === 'play' || G.phase === 'meeting') && ((G.limitSec += 120), logEv('Teacher added 2 minutes'), renderGame());
   });
@@ -2126,6 +2199,7 @@ function boot() {
       plist: plist,
       buildMap: buildMap,
       bcast: bcast,
+      fun: fun,
     });
 }
 boot();

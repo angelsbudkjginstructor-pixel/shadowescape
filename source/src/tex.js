@@ -229,6 +229,14 @@ function makeTextures(mapId, rich) {
         c: plaster(33),
         p: wood(34),
       };
+    case 'ship':
+      return { w: planks(51), f: planks(52), c: wood(53), p: wood(54) };
+    case 'mall':
+      return { w: plaster(61), f: tiles(62, 2), c: panels(63), p: plaster(64) };
+    case 'museum':
+      return { w: wallpaper(71), f: tiles(72, 2), c: plaster(73), p: plaster(74) };
+    case 'train':
+      return { w: wood(81), f: wallpaper(82), c: panels(83), p: wood(84) };
     default:
       return {
         w: plaster(41),

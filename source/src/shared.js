@@ -162,6 +162,23 @@ const JOBS = [
   },
 ];
 const jobById = (id) => JOBS.find((j) => j.id === id) || JOBS[0];
+// ---------- hats and emotes students buy with coins (looks only, no advantage) ----------
+const HATS = [
+  { id: 'party', name: 'Party Hat', emoji: '🥳', price: 5 },
+  { id: 'flower', name: 'Flower Crown', emoji: '🌸', price: 10 },
+  { id: 'cap', name: 'Propeller Cap', emoji: '🚁', price: 15 },
+  { id: 'viking', name: 'Viking Helmet', emoji: '🛡️', price: 20 },
+  { id: 'pumpkin', name: 'Pumpkin Head', emoji: '🎃', price: 25 },
+  { id: 'unicorn', name: 'Unicorn Horn', emoji: '🦄', price: 30 },
+  { id: 'halo', name: 'Angel Halo', emoji: '😇', price: 35 },
+  { id: 'crown', name: 'Gold Crown', emoji: '👑', price: 50 },
+];
+const EMOTES = [
+  { id: 'wave', name: 'Wave', emoji: '👋', price: 0 },
+  { id: 'cheer', name: 'Cheer', emoji: '🎉', price: 0 },
+  { id: 'dance', name: 'Dance', emoji: '💃', price: 15 },
+  { id: 'spin', name: 'Spin', emoji: '🌀', price: 20 },
+];
 const STATION_NAMES = {
   kitchen: 'Stove',
   clinic: 'Hospital Bed',
@@ -518,6 +535,151 @@ const MAPS = {
     hazard: 'storm',
     hatch: ['0,0', '2,1'],
   },
+  ship: {
+    name: 'Ghost Ship',
+    emoji: '🚢',
+    seed: 139,
+    indoor: true,
+    H: 3.6,
+    bg: 0x040a10,
+    fog: 0.08,
+    hemi: [0x5f8fa0, 0x141c1e, 0.62],
+    floor: [0x5a4530, 0x4c3a28],
+    wall: 0x6a5238,
+    ceil: 0x33281c,
+    trim: 0x8a7440,
+    bulb: 0xffc878,
+    blood: 0x3f0d08,
+    pc: [0x7a5a34, 0x5c4a34, 0x4a5a5c],
+    props: ['barrel', 'barrel', 'crate', 'trunk', 'table', 'pillar'],
+    hub: 'Main Deck Hall',
+    exit: 'Lifeboat Dock',
+    rooms: {
+      '0,0': ['office', "Captain's Cabin"],
+      '1,0': ['library', 'Bridge'],
+      '2,0': ['art', 'Figurehead Room'],
+      '0,1': ['kitchen', 'Ship Galley'],
+      '2,1': ['clinic', 'Crew Bunks'],
+      '0,2': ['workshop', 'Engine Room'],
+      '1,2': ['outdoor', 'Cargo Hold'],
+      '2,2': ['lab', 'Rum Cellar'],
+    },
+    links: ['11-10', '11-01*', '11-21', '11-12', '00-10*', '10-20', '00-01', '20-21*', '02-01', '02-12*', '22-12', '22-21'],
+    big: { '1,0': 'helm', '0,2': 'engine' },
+    sn: { kitchen: 'Galley Stove', clinic: 'Crew Bunk', library: 'Old Sea Maps', lab: 'Rum Bottles', workshop: 'Steam Valves', office: "Captain's Log", outdoor: 'Cargo Crates', art: 'Mermaid Painting' },
+    story: 'This ship vanished 100 years ago. Tonight it came back, with nobody on board... Hold on tight when the big waves hit!',
+    hazard: 'wave',
+    hatch: ['0,0', '2,2'],
+  },
+  mall: {
+    name: 'Abandoned Mall',
+    emoji: '🛍️',
+    seed: 151,
+    indoor: true,
+    H: 4.6,
+    bg: 0x0a0810,
+    fog: 0.07,
+    hemi: [0x8a86a8, 0x1c1822, 0.62],
+    floor: [0x8a8690, 0x74707c],
+    wall: 0x9a90a0,
+    ceil: 0x2c2832,
+    trim: 0xb04a78,
+    bulb: 0xffd8f0,
+    blood: 0x5a0d14,
+    pc: [0x9a5a7a, 0x5a7a9a, 0x8a8a94],
+    props: ['rack', 'rack', 'seat', 'table', 'crate', 'pillar'],
+    hub: 'Fountain Court',
+    exit: 'Parking Garage',
+    rooms: {
+      '0,0': ['outdoor', 'Toy Shop'],
+      '1,0': ['art', 'Cinema'],
+      '2,0': ['lab', 'Phone Shop'],
+      '0,1': ['kitchen', 'Food Court'],
+      '2,1': ['clinic', 'Pharmacy'],
+      '0,2': ['library', 'Book Shop'],
+      '1,2': ['workshop', 'Store Room'],
+      '2,2': ['office', 'Security Office'],
+    },
+    links: ['11-10', '11-01', '11-21*', '11-12', '00-10*', '10-20', '00-01', '20-21', '02-01*', '02-12', '22-12*', '22-21'],
+    big: { '1,0': 'screen', '0,1': 'fountain' },
+    sn: { kitchen: 'Burger Grill', clinic: 'Medicine Counter', library: 'Fallen Books', lab: 'Broken Phones', workshop: 'Delivery Bench', office: 'Camera Desk', outdoor: 'Toy Boxes', art: 'Movie Poster' },
+    story: 'The mall closed years ago, but the mannequins never left. They only move when nobody is looking...',
+    hazard: 'mannequin',
+    hatch: ['2,0', '0,2'],
+  },
+  museum: {
+    name: 'Cursed Museum',
+    emoji: '🏛️',
+    seed: 163,
+    indoor: true,
+    H: 5.2,
+    bg: 0x080706,
+    fog: 0.065,
+    hemi: [0x9a8f78, 0x1c1812, 0.62],
+    floor: [0x7a6a54, 0x655745],
+    wall: 0x7c6a58,
+    ceil: 0x2a241c,
+    trim: 0xc0a050,
+    bulb: 0xffe2a8,
+    blood: 0x55100a,
+    pc: [0x8a7a60, 0xa89878, 0x6a5a48],
+    props: ['case', 'case', 'statue', 'pillar', 'crate'],
+    hub: 'Grand Rotunda',
+    exit: 'Museum Steps',
+    rooms: {
+      '0,0': ['clinic', 'Mummy Room'],
+      '1,0': ['outdoor', 'Dinosaur Hall'],
+      '2,0': ['art', 'Painting Gallery'],
+      '0,1': ['library', 'Ancient Scrolls'],
+      '2,1': ['office', 'Diamond Vault'],
+      '0,2': ['kitchen', 'Museum Cafe'],
+      '1,2': ['lab', 'Space Exhibit'],
+      '2,2': ['workshop', 'Repair Workshop'],
+    },
+    links: ['11-10', '11-01*', '11-21', '11-12', '00-10', '10-20*', '00-01', '20-21', '02-01', '02-12*', '22-12', '22-21*'],
+    big: { '0,0': 'mummy', '1,0': 'dino' },
+    lasers: ['0,0', '2,1', '2,0', '1,2'],
+    sn: { kitchen: 'Coffee Machine', clinic: 'Mummy Table', library: 'Ancient Scroll', lab: 'Moon Rock', workshop: 'Repair Bench', office: 'Vault Computer', outdoor: 'Dinosaur Bones', art: 'Cursed Painting' },
+    story: 'Someone stole the cursed diamond, and the statues are angry. Wait until the red lasers switch off, or the killer will know where you are!',
+    hazard: 'laser',
+    hatch: ['2,0', '0,2'],
+  },
+  train: {
+    name: 'Night Train',
+    emoji: '🚂',
+    seed: 179,
+    indoor: true,
+    H: 3.2,
+    bg: 0x06060c,
+    fog: 0.085,
+    hemi: [0x8a7f9a, 0x181420, 0.6],
+    floor: [0x5a2f34, 0x4b272c],
+    wall: 0x4c5a48,
+    ceil: 0x2a2420,
+    trim: 0xb08a48,
+    bulb: 0xffd090,
+    blood: 0x35080a,
+    pc: [0x7a3038, 0x3f5a48, 0x6a4a30],
+    props: ['seat', 'seat', 'seat', 'trunk', 'table'],
+    hub: 'Station Platform',
+    exit: 'Last Stop',
+    rooms: {
+      '0,0': ['workshop', 'Locomotive'],
+      '1,0': ['kitchen', 'Dining Car'],
+      '2,0': ['clinic', 'Sleeper Car'],
+      '0,1': ['outdoor', 'Luggage Car'],
+      '2,1': ['library', 'Reading Car'],
+      '0,2': ['office', 'Ticket Hall'],
+      '1,2': ['art', 'Royal Car'],
+      '2,2': ['lab', 'Signal Room'],
+    },
+    links: ['11-10*', '11-01', '11-21', '11-12', '00-10', '10-20*', '00-01', '20-21', '02-01*', '02-12', '22-12', '22-21*'],
+    big: { '0,0': 'engine' },
+    sn: { kitchen: 'Dining Stove', clinic: 'Sleeper Bed', library: 'Old Newspapers', lab: 'Signal Levers', workshop: 'Coal Engine', office: 'Ticket Machine', outdoor: 'Lost Luggage', art: 'Royal Portrait' },
+    story: 'The midnight train has no driver and no last stop. When it enters a tunnel, every light goes out...',
+    hazard: 'tunnel',
+    hatch: ['2,0', '0,2'],
+  },
 };
 const MAP_LIST = Object.keys(MAPS).map((id) => ({
   id: id,
@@ -584,6 +746,12 @@ const KIND = {
     h: 3.2,
     d: 0.5,
   },
+  barrel: { w: 0.8, h: 1.1, d: 0.8 },
+  rack: { w: 1.8, h: 1.5, d: 0.6 },
+  case: { w: 1, h: 1.7, d: 1 },
+  statue: { w: 0.8, h: 2, d: 0.8 },
+  seat: { w: 1.9, h: 1.1, d: 0.8 },
+  trunk: { w: 1.2, h: 0.7, d: 0.7 },
   shelf: {
     w: 0.6,
     h: 2.1,
@@ -690,6 +858,11 @@ function buildMap(id, opts) {
       z: P.cz,
       r: 2.8,
     };
+  });
+  // Museum lasers: one beam across each listed room, guarding the second task spot
+  let lasers = (D.lasers || []).map((k) => {
+    let q = rooms.find((a) => a.c + ',' + a.r === k);
+    return { x0: q.x0 + 0.2, x1: q.x1 - 0.2, z: q.z1 - 6 };
   });
   for (let rm of rooms) {
     let fc = D.floor[(rm.c + rm.r) % 2];
@@ -892,6 +1065,91 @@ function buildMap(id, opts) {
       stationObj(rm.tag, sx, sz);
     });
   });
+  // ---------- props with their own shape (used by the newer maps) ----------
+  function drawProp(k, x, z, c) {
+    let dark = shade(c, 0.6);
+    if (k === 'barrel') {
+      add(parts, 'c', x, 0, z, 0.8, 1.1, 0.8, c);
+      add(parts, 'c', x, 0.25, z, 0.85, 0.08, 0.85, 0x33302c);
+      add(parts, 'c', x, 0.75, z, 0.85, 0.08, 0.85, 0x33302c);
+    } else if (k === 'rack') {
+      // clothes rail
+      for (let s of [-0.85, 0.85]) B(x + s, 0, z, 0.06, 1.5, 0.06, 0x9aa0a8);
+      B(x, 1.45, z, 1.8, 0.05, 0.05, 0x9aa0a8);
+      for (let i = 0; i < 5; i++) B(x - 0.64 + i * 0.32, 0.55, z, 0.2, 0.88, 0.42, [0xb8433a, 0x3f6fb0, 0xd8b13c, 0x4f9a5a, 0x8a4fa0][i]);
+    } else if (k === 'case') {
+      // glass museum case with a glowing treasure
+      B(x, 0, z, 1, 0.9, 1, c);
+      B(x, 0.9, z, 0.85, 0.05, 0.85, dark);
+      GL(x, 1.05, z, 0.28, 0.35, 0.28, 0xe8c050, 0);
+      for (let a of [-0.42, 0.42]) for (let b of [-0.42, 0.42]) B(x + a, 0.9, z + b, 0.04, 0.8, 0.04, 0xb8c0c8);
+      B(x, 1.68, z, 0.9, 0.04, 0.9, 0xb8c0c8);
+    } else if (k === 'statue') {
+      B(x, 0, z, 0.8, 0.4, 0.8, dark);
+      add(parts, 'c', x, 0.4, z, 0.5, 1.1, 0.5, c);
+      B(x, 1.2, z, 0.75, 0.2, 0.3, c);
+      add(parts, 'c', x, 1.55, z, 0.32, 0.4, 0.32, c);
+    } else if (k === 'seat') {
+      B(x, 0, z, 1.9, 0.45, 0.8, dark);
+      B(x, 0.45, z + 0.05, 1.8, 0.12, 0.66, c);
+      B(x, 0.45, z - 0.33, 1.9, 0.75, 0.14, c);
+    } else if (k === 'trunk') {
+      B(x, 0, z, 1.2, 0.7, 0.7, c);
+      for (let s of [-0.4, 0.4]) B(x + s, 0, z, 0.08, 0.72, 0.72, dark);
+      B(x, 0.35, z + 0.36, 0.14, 0.16, 0.03, 0xd8b13c);
+    } else return false;
+    return true;
+  }
+  // ---------- one big eye-catching thing in the middle of a room (D.big = { 'c,r': name }) ----------
+  function landmark(rm) {
+    let k = D.big && D.big[rm.c + ',' + rm.r];
+    if (!k) return [];
+    let x = rm.cx, z = rm.cz, w = 1.6, d = 1.6;
+    let cy = (dx, y, dz, dia, h, c) => add(parts, 'c', x + dx, y, z + dz, dia, h, dia, c);
+    if (k === 'helm') {
+      B(x, 0, z, 0.5, 1.2, 0.5, 0x5a3a20);
+      for (let i = 0; i < 8; i++) B(x + Math.cos((i * Math.PI) / 4) * 0.55, 1.25 + Math.sin((i * Math.PI) / 4) * 0.55, z + 0.3, 0.18, 0.18, 0.1, 0x8a5a30);
+      B(x, 1.33, z + 0.3, 1.2, 0.07, 0.07, 0x8a5a30);
+      B(x, 0.8, z + 0.3, 0.07, 1.15, 0.07, 0x8a5a30);
+    } else if (k === 'engine') {
+      w = 3; d = 1.8;
+      B(x, 0, z, 3, 1.1, 1.6, 0x4a4f58);
+      cy(-0.9, 1.1, 0, 0.7, 1.5, 0x6a3a2a);
+      cy(0.3, 1.1, 0, 0.9, 0.9, 0x5a6068);
+      GL(x + 1, 0.4, z + 0.81, 0.6, 0.45, 0.05, 0xff7a20, 1);
+    } else if (k === 'fountain') {
+      w = d = 3.4;
+      cy(0, 0, 0, 3.4, 0.45, 0x8a9098);
+      add(glow, 'c', x, 0.42, z, 3, 0.06, 3, 0x1c5a78);
+      cy(0, 0.4, 0, 0.5, 1.1, 0x9aa0a8);
+      cy(0, 1.5, 0, 1.4, 0.15, 0x9aa0a8);
+    } else if (k === 'screen') {
+      w = 5; d = 0.5;
+      B(x, 0, z, 5, 0.4, 0.5, 0x2a2024);
+      B(x, 0.4, z, 5, 2.5, 0.14, 0x1a1a1e);
+      for (let s of [-0.08, 0.08]) GL(x, 0.55, z + s, 4.6, 2.2, 0.02, 0x59646e, 1);
+    } else if (k === 'dino') {
+      // T-rex skeleton
+      w = 4.6; d = 1.8;
+      let bone = 0xd8ccb0;
+      B(x, 0, z, 4.6, 0.2, 1.8, 0x3a2a20);
+      for (let s of [-0.35, 0.35]) { B(x + 0.2, 0.2, z + s, 0.2, 1.5, 0.2, bone); B(x + 0.4, 0.2, z + s, 0.6, 0.12, 0.25, bone); }
+      for (let i = 0; i < 9; i++) B(x - 2.1 + i * 0.42, 0.95 + i * 0.11, z, 0.32, 0.16 + (i > 2 ? 0.06 : 0), 0.18, bone);
+      for (let i = 0; i < 5; i++) for (let s of [-0.32, 0.32]) B(x - 0.1 + i * 0.28, 1.0 + i * 0.07, z + s, 0.08, 0.6, 0.08, bone);
+      B(x + 1.7, 1.95, z, 0.4, 0.5, 0.25, bone);
+      B(x + 2.05, 2.35, z, 1.0, 0.35, 0.5, bone);
+      B(x + 2.1, 2.1, z, 0.85, 0.12, 0.42, bone);
+      for (let s of [-0.26, 0.26]) GL(x + 1.95, 2.48, z + s, 0.12, 0.1, 0.02, 0xff3020, 0);
+    } else if (k === 'mummy') {
+      w = 1.6; d = 2.8;
+      B(x, 0, z, 1.6, 0.6, 2.8, 0xa88438);
+      B(x, 0.6, z, 1.1, 0.35, 2.2, 0xd8b84a);
+      B(x, 0.9, z - 0.8, 0.6, 0.18, 0.5, 0x2a5aa0);
+      for (let i = 0; i < 4; i++) B(x, 0.93, z - 0.3 + i * 0.4, 1.0, 0.05, 0.12, 0x2a5aa0);
+    }
+    C(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+    return [{ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }];
+  }
   let roomZones = (rm) => {
     let z = [];
     for (let [x, zz] of [
@@ -962,7 +1220,7 @@ function buildMap(id, opts) {
         GL(G.x, 0.05, G.z, 0.3, 1.7, 0.3, 3199231, 0);
       }
     let zones = roomZones(rm);
-    let placed = [];
+    let placed = landmark(rm);
     let n = 5 + Math.floor(R() * 3);
     for (let i = 0; i < n; i++) {
       let kn = D.props[Math.floor(R() * D.props.length)];
@@ -991,6 +1249,7 @@ function buildMap(id, opts) {
           (B(px, 0, pz, 0.5, 2.2, 0.5, 3811864),
             add(parts, 'k', px, 1.6, pz, 2.6, 3.4, 2.6, shade(D.wall, 0.7 + 0.4 * R())),
             C(box.x0, box.z0, box.x1, box.z1));
+        else if (drawProp(kn, px, pz, col)) C(box.x0, box.z0, box.x1, box.z1);
         else {
           let hh = K.h < 0 ? H : K.h;
           B(px, 0, pz, sx, hh, sz, col);
@@ -1031,6 +1290,7 @@ function buildMap(id, opts) {
     story: D.story || '',
     hatches: A,
     gas: _,
+    lasers: lasers,
     rooms: rooms,
     doors: doors,
     panels: panels2,
@@ -1062,4 +1322,4 @@ function roomAt(map, x, z) {
   for (let r of map.rooms) if (x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1) return r;
   return null;
 }
-export { jobById, JOBS, buildMap, roomAt, MAP_LIST };
+export { jobById, JOBS, buildMap, roomAt, MAP_LIST, HATS, EMOTES };

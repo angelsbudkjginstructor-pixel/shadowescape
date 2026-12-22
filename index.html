@@ -137,6 +137,23 @@ table{border-collapse:collapse;margin:10px auto;font-size:17px}th,td{padding:6px
 #cluebox ul{text-align:left;font-size:20px;line-height:1.6;max-width:640px}
 #menu .card{max-width:560px;text-align:left}#menu p{margin:6px 0;color:#c0c8d8}
 #menu input[type=range]{padding:0}
+/* fun features: shop, mini-games, power-ups, ghost box */
+#shop{max-width:900px;margin:0 auto 14px;background:#12151d;border:1px solid #4a3f1a;border-radius:14px;padding:10px 14px}
+.shophead{font-size:20px;color:#ffc83a;margin-bottom:6px}.shophead small{color:#9aa3b5;font-size:13px;margin-left:8px}
+.shoprow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.shopit{background:#1a1f2c;border:2px solid #2f3750;border-radius:12px;color:#fff;padding:6px 8px;width:98px;display:flex;flex-direction:column;align-items:center}
+.shopit span{font-size:28px}.shopit b{font-size:12px}.shopit small{color:#ffc83a;font-size:12px}.shopit:hover{border-color:#ffc83a}.shopit.on{border-color:#5fe39a;background:#12301f}.shopit.poor{opacity:.5}
+#funbar{position:absolute;top:258px;right:10px;width:180px;background:rgba(0,0,0,.62);border:1px solid #333b4e;border-radius:10px;padding:6px 10px;font-size:15px;line-height:1.55;text-align:left}
+#funbar .hot{color:#ffe04a;font-weight:700}#funbar .evt{color:#ffc83a;font-size:13px;font-weight:700}#funbar .red{color:#ff7b7b}#funbar .grn{color:#5fe39a}
+#ghostbox{display:none;position:absolute;right:10px;bottom:10px;width:270px;background:rgba(8,24,44,.86);border:2px solid #6fb8ff;border-radius:12px;padding:10px 14px;text-align:left;font-size:15px;line-height:1.75}
+#ghostbox>b{color:#9fd6ff;font-size:17px}#ghostbox .off{opacity:.45}#ghostbox kbd{background:#ffd34a;color:#000;border-radius:5px;padding:1px 8px;font-weight:700;font-family:inherit}
+#mgbox{z-index:6;background:rgba(3,4,8,.86)}#mgbox .card{border:2px solid #ffc83a;width:min(620px,95vw)}
+#mgTitle{margin:0;color:#ffc83a;font-size:26px}#mgHelp{font-size:18px;color:#cbd2e0;margin:6px 0 14px}#mgMsg{min-height:30px;font-size:20px;font-weight:700;color:#9fe3b0;margin-top:10px}
+#wires{position:relative;display:flex;justify-content:space-between;padding:0 20px}#wires>div{display:flex;flex-direction:column;gap:12px;z-index:1}#wsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wire{width:92px;height:62px;font-size:34px;border-radius:12px;background:#0d1018;border:4px solid var(--c);color:var(--c)}.wire.sel{background:var(--c);color:#000}.wire.ok{opacity:.7;background:#14351f}
+#pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:340px;margin:0 auto}.pad{height:110px;font-size:48px;border-radius:16px;background:#0d1018;border:4px solid var(--c);color:var(--c);position:relative}.pad small{position:absolute;left:10px;top:4px;font-size:16px;color:#8793aa}.pad.lit{background:var(--c);color:#000;box-shadow:0 0 26px var(--c)}
+#dial{position:relative;width:230px;height:230px;margin:0 auto 8px;border-radius:50%;background:#0b0d13;border:6px solid #55607a}#dzone{position:absolute;inset:6px;border-radius:50%}
+#dneedle{position:absolute;left:50%;bottom:50%;width:6px;height:100px;margin-left:-3px;background:#fff;border-radius:3px;transform-origin:50% 100%}#dhits{position:absolute;left:50%;top:50%;width:70px;height:70px;line-height:70px;margin:-35px;border-radius:50%;background:#1a2030;font-size:19px;text-align:center}
 </style>
 </head>
 <body>
@@ -152,6 +169,7 @@ table{border-collapse:collapse;margin:10px auto;font-size:17px}th,td{padding:6px
     <div id="cross"></div>
     <div id="taskList"></div>
     <div id="abil"></div>
+    <div id="funbar"></div><div id="ghostbox"></div>
     <div id="killbtn"></div>
     <div id="prompt"></div>
     <button class="hbtn" id="btnClues">📓 Clues (<span id="clueN">0</span>) [C]</button>
@@ -179,10 +197,12 @@ table{border-collapse:collapse;margin:10px auto;font-size:17px}th,td{padding:6px
     <h2>You are in! Pick your job</h2>
     <div style="color:#9aa3b5">Everyone needs a different job. Each job has its own special power. Waiting for the teacher to start…</div>
     <div id="lobPlayers"></div>
+    <div id="shop"></div>
     <div id="jobGrid"></div>
   </div>
 
   <div id="kpbox" class="screen"><div class="card"><h2>🔢 EXIT KEYPAD</h2><div style="color:#9aa3b5;font-size:15px">Type your personal code to open the door:</div><div id="kpCode"></div><input id="kpIn" inputmode="numeric" autocomplete="off" placeholder="• • • •"><div id="kpPad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="C">C</button><button data-k="0">0</button><button id="kpOk" style="background:#157a3e">OK</button></div><button class="small" id="kpClose">Close [Esc]</button></div></div>
+  <div id="mgbox" class="screen"><div class="card"><h2 id="mgTitle"></h2><div id="mgHelp"></div><div id="mgArea"></div><div id="mgMsg"></div><button class="small" id="mgClose">Close (Esc)</button></div></div>
   <div id="qbox" class="screen">
     <div id="qcard">
       <div id="qTitle"></div><div id="qText"></div><div id="qOpts"></div><div id="qMsg"></div>
@@ -216,7 +236,7 @@ table{border-collapse:collapse;margin:10px auto;font-size:17px}th,td{padding:6px
   <div id="menu" class="screen over">
     <div class="card">
       <h2 style="margin-top:0">☰ Menu</h2>
-      <p><b>Controls:</b> W A S D = walk · Mouse = look · <b>E</b> = do task / report / open lock · <b>F</b> or click = catch (killer) · <b>Q</b> = your power · <b>C</b> = clues · <b>H</b> = I need a break · Arrow ◀ ▶ = turn</p>
+      <p><b>Controls:</b> W A S D = walk · Mouse = look · <b>E</b> = do task / report / open lock · <b>F</b> or click = catch (killer) · <b>Q</b> = your power · <b>C</b> = clues · <b>X</b> = use power-up · <b>1 2 3 4</b> = emotes · <b>H</b> = I need a break · Arrow ◀ ▶ = turn</p>
       <label class="l">Volume</label><input id="vol" type="range" min="0" max="100" value="80">
       <label class="l">Graphics (choose Smooth if the game is slow)</label>
       <select id="myGfx"><option value="s">Smooth (slow laptops)</option><option value="0">Low (simple look)</option><option value="1">Medium (richer look)</option><option value="2">High (richer look + shadows)</option></select>

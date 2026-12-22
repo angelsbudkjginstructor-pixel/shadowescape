@@ -1,3 +1,4 @@
+import { createFunUI } from './fun.js';
 import { $ } from './questions.js';
 import {
   onStormFlash,
@@ -206,13 +207,16 @@ function flash(color, ms) {
   setTimeout(() => (f.style.opacity = 0), ms || 250);
 }
 const scareLvl = () => Math.min(ST.scare, ST.myScare);
-const WITH_POS = new Set(['ask', 'kill', 'report', 'emerg', 'ability', 'code', 'warn', 'hatch']);
+const WITH_POS = new Set(['ask', 'kill', 'report', 'emerg', 'ability', 'code', 'warn', 'hatch', 'chest', 'mgdone', 'gpow']);
+// coins, hats, emotes, mini-games, power-ups, ghost powers, events (see fun.js)
+let fun = null;
 function send(m) {
   if ((WITH_POS.has(m.t) && ((m.px = +ST.pos.x.toFixed(2)), (m.pz = +ST.pos.z.toFixed(2))), conn && conn.open))
     try {
       conn.send(m);
     } catch {}
 }
+fun = createFunUI({ ST, V, $, send, toast, esc, show, showBanner, flash, sfx, scareLvl, makeGhost, closeQuestion });
 $('code').value = (qp.get('room') || '').toUpperCase();
 $('btnJoin').onclick = () => {
   let name = $('nm').value.trim();
@@ -229,6 +233,7 @@ $('btnJoin').onclick = () => {
       } catch {}
   }
   ST.showFps = !!qp.get('fps');
+  fun.loadPurse();
   initAudio();
   connect();
 };
@@ -259,6 +264,7 @@ function connect() {
         t: 'join',
         name: ST.name,
         job: ST.job,
+        hat: fun.purse().hat,
       });
     });
     conn.on('data', (m) => {
@@ -306,6 +312,7 @@ function renderLobby() {
   $('lobPlayers').innerHTML = ST.lobby
     .map((p) => '<span class="chip' + (p.id === ST.id ? ' me' : '') + '">' + jobById(p.job).emoji + ' ' + esc(p.name) + '</span>')
     .join('');
+  fun.renderShop();
   $('jobGrid').innerHTML = JOBS.map((j) => {
     let owner = ST.lobby.find((p) => p.job === j.id && p.id !== ST.id);
     return (
@@ -343,6 +350,7 @@ function renderLobby() {
     );
 }
 function onMsg(m) {
+  if (fun.onMsg(m)) return;
   switch (m.t) {
     case 'joined':
       joined = true;
@@ -1357,7 +1365,7 @@ function avatarGeos(job) {
   };
   return ((out2.armR = out2.armR || out2.arm), (out2.armL = out2.armL || out2.arm), avCache.set(job.id, out2), out2);
 }
-function makeAvatar(jobId) {
+function makeAvatar(jobId, hat) {
   let G = avatarGeos(jobById(jobId));
   let root = new Group();
   root.add(new Mesh(G.body, avMat));
@@ -1375,6 +1383,7 @@ function makeAvatar(jobId) {
       armL: limb(G.armL, -0.32, 1.3),
       armR: limb(G.armR, 0.32, 1.3),
     }),
+    fun.wearHat(root, jobId, hat),
     root
   );
 }
@@ -1519,7 +1528,7 @@ function makeGhost() {
   return ((h.position.y = 1.75), g.add(h), g);
 }
 function makePlayerObj(p) {
-  let av = makeAvatar(p.job);
+  let av = makeAvatar(p.job, p.hat);
   let gh = makeGhost();
   let xr = new Mesh(V.xrayGeo, V.xrayMat);
   xr.position.y = 1;
@@ -1533,7 +1542,7 @@ function makePlayerObj(p) {
     }),
   );
   tag.scale.set(1.6, 0.4, 1);
-  tag.position.y = 2.35;
+  tag.position.y = p.hat ? 2.62 : 2.35; // above the hat
   av.add(tag);
   let tag2 = tag.clone();
   gh.add(tag2);
@@ -1573,7 +1582,7 @@ function makePlayerObj(p) {
 }
 function makeBody(id, x, z) {
   let p = ST.players.get(id);
-  let a = makeAvatar(p ? p.job : 'chef');
+  let a = makeAvatar(p ? p.job : 'chef', p && p.hat);
   a.rotation.order = 'YXZ';
   a.rotation.x = -Math.PI / 2;
   a.rotation.y = Math.random() * 6;
@@ -1677,6 +1686,7 @@ function startGame(m) {
   setScare(scareLvl());
   buildWorld();
   applyGraphics();
+  fun.start(m);
   ST.det = m.det || null;
   ST.det && ST.det.cur && setClueMarker(ST.det.cur);
   $('fps').style.display = ST.showFps ? 'block' : 'none';
@@ -1758,6 +1768,7 @@ function revealRole() {
 $('btnRoleTap').addEventListener('click', revealRole);
 function onSnap(m) {
   if (ST.map) {
+    fun.onSnap(m);
     for (let [id, x, y, z, yaw, st] of m.p) {
       let p = ST.players.get(id);
       p &&
@@ -1802,7 +1813,7 @@ function onDead(m) {
       ($('jump').style.display = 'flex'),
       setTimeout(() => {
         $('jump').style.display = 'none';
-        toast('\u{1F480} <b>You were caught!</b> You are a ghost now. You can fly around and still do your tasks to help your team!', 8e3, 'bad');
+        toast('\u{1F480} <b>You were caught!</b> You are a ghost now. You can fly around. Press <b>G</b> to earn ghost energy, then help your friends or haunt the killer!', 8e3, 'bad');
       }, 1800),
       document.exitPointerLock && document.exitPointerLock())
     : d < 45 && (sfx.scream(Math.max(0.2, 1 - d / 45)), scareLvl() >= 2 && d < 18 && flash('#800', 300), toast('\u{1F631} Someone screamed!', 3e3, 'bad'));
@@ -1831,7 +1842,7 @@ function onEscaped(m) {
       (ST.ghost = true),
       toast(
         ST.mode === 'survival'
-          ? '\u{1F3C3} <b>YOU ESCAPED!</b> You are safe. Now you are a HELPER \u2013 press <b>V</b> to warn the others where the killer is!'
+          ? '\u{1F3C3} <b>YOU ESCAPED!</b> You are safe. Now you are a HELPER \u2013 press <b>V</b> to warn the others, or <b>G</b> to earn ghost energy!'
           : '\u{1F3C3} <b>YOU ESCAPED!</b> You are safe. You can watch the others.',
         9e3,
         'good',
@@ -1859,6 +1870,7 @@ function onEnd(m) {
   $('btnBreak').style.display = 'none';
   ST.onBreak = false;
   $('lockhint').style.display = 'none';
+  document.exitPointerLock && document.exitPointerLock();
   let crewWin = m.winner === 'crew';
   let iAmKiller = ST.role === 'killer';
   let won = crewWin !== iAmKiller;
@@ -1878,6 +1890,7 @@ function onEnd(m) {
     esc(m.killer.name) +
     '</b>.<br>' +
     (won ? 'You won! \u{1F3C6}' : 'Better luck next time!') +
+    '<br><span style="color:#ffc83a">\u{1FA99} You earned <b>' + fun.F.earned + '</b> coins \u2013 spend them in the lobby shop!</span>' +
     (m.mode === 'survival'
       ? '<br><span style="color:#ffd34a">\u{1F3C3} Escape Champion: <b>' +
         esc(m.champ || '\u2014') +
@@ -1937,7 +1950,9 @@ function showQuestion(m) {
         ? '\u{1F512} Unlock the door'
         : m.kind === 'clue'
           ? '\u{1F50E} Read the clue \u2013 answer to reveal it!'
-          : '\u{1F4DD} Task: ' + taskLabel(m.id);
+          : m.kind === 'ghost'
+            ? '\u{1F47B} Ghost question \u2013 answer to earn ghost energy!'
+            : '\u{1F4DD} Task: ' + taskLabel(m.id);
   $('qText').textContent = m.text;
   let cols = ['#e84b4b', '#3b82f6', '#2fb36b', '#e0a81c'];
   $('qOpts').innerHTML = m.opts
@@ -1948,7 +1963,7 @@ function showQuestion(m) {
     .forEach((b) => b.addEventListener('click', () => answer(+b.dataset.i)));
   let hb = $('qHint');
   hb.style.display = m.hint > 0 && m.opts.length >= 3 ? 'inline-block' : 'none';
-  hb.textContent = '\u{1F4A1} ' + jobById(ST.job).abName + ' (' + m.hint + ')';
+  hb.textContent = '\u{1F4A1} ' + (jobById(ST.job).ab === 'hint' ? jobById(ST.job).abName : 'Hint: remove 2 wrong answers') + ' (' + m.hint + ')';
   $('qMsg').textContent = '';
   $('qMsg').className = '';
   show('qbox', true);
@@ -2019,6 +2034,7 @@ function sendWarn() {
 }
 $('btnWarn').addEventListener('click', sendWarn);
 function onHazard(n) {
+  if (fun.onHazard(n)) return; // waves and tunnels
   let e = scareLvl();
   n.k === 'blackout'
     ? ((ST.blackout = n.secs), (ST.flick = 1), toast('\u{1F526} <b>BLACKOUT!</b> The lights died \u2013 use your flashlight!', 4500, 'bad'), sfx.creak())
@@ -2078,6 +2094,7 @@ function closeQuestion() {
   ST.qbox = null;
   show('qbox', false);
   show('kpbox', false);
+  show('mgbox', false);
   ST.phase === 'play' && ($('lockhint').style.display = 'flex');
 }
 function onHint(m) {
@@ -2106,7 +2123,9 @@ function onResult(m) {
             ? '\u2705 Correct! The door unlocks!'
             : q.kind === 'clue'
               ? '\u2705 Correct! The clue is revealed \u2013 check your clue list [C]!'
-              : '\u2705 Correct! Task complete!'),
+              : q.kind === 'ghost'
+                ? '\u2705 Correct! +1 ghost energy!'
+                : '\u2705 Correct! Task complete!'),
       (msg.className = 'good'),
       sfx.correct(),
       $('qOpts')
@@ -2450,6 +2469,11 @@ addEventListener('keydown', (e) => {
     }
     if (!ST.onBreak) {
       if (ST.qbox) {
+        if (fun.miniKey(k)) {
+          k === ' ' && e.preventDefault();
+          k === 'escape' && closeQuestion();
+          return;
+        }
         let i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
         if (i >= 0 && i < ST.qbox.n) {
           let b = $('qOpts').querySelector('[data-i="' + i + '"]');
@@ -2460,6 +2484,11 @@ addEventListener('keydown', (e) => {
       }
       keys[k] = true;
       ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && e.preventDefault();
+      if (ST.phase === 'play' && !ST.paused && !e.repeat) {
+        if (fun.ghostKey(k)) return;
+        if (k === 'x') return fun.usePower();
+        if ('1234'.includes(k) && !ST.ghost) return fun.doEmote(+k - 1);
+      }
       !(ST.phase !== 'play' || ST.paused) &&
         (k === 'e' || k === 'r' ? interact() : k === 'f' ? tryKill() : k === 'q' ? useAbility() : k === 'c' ? toggleClues() : k === 'v' && sendWarn());
     }
@@ -2564,6 +2593,8 @@ function nearest() {
   let cand = (o) => {
     (!best || o.d < best.d) && (best = o);
   };
+  let chest = fun.nearChest();
+  chest && cand(chest);
   if (!ST.ghost && ST.mode === 'classic') {
     for (let b of ST.bodies) {
       let d = Math.hypot(p.x - b.x, p.z - b.z);
@@ -2608,7 +2639,7 @@ function nearest() {
     }
   }
   for (let t of ST.tasks)
-    if (!t.done) {
+    if (!t.done && !(ST.ghost && ST.mode === 'survival')) {
       let s = map.stations[t.sid];
       let d = Math.hypot(p.x - s.x, p.z - s.z);
       d < 3 &&
@@ -2677,6 +2708,8 @@ function interact() {
           send({
             t: 'emerg',
           }))
+        : n.kind === 'chest'
+          ? send({ t: 'chest', id: n.id })
         : n.kind === 'locked'
           ? toast('\u{1F512} The vote opens after ' + ST.det.need + ' clues. Found: ' + ST.det.found + '. Find the blue light!', 2500, 'bad')
           : n.kind === 'keypad'
@@ -2866,7 +2899,7 @@ function hudTick() {
         ST.tasks.length +
         '</b>' +
         ST.tasks.map((d) => '<div class="' + (d.done ? 'td' : '') + '">' + (d.done ? '\u2705 ' : '\u2B1C ') + esc(taskLabel(d.sid)) + '</div>').join('') +
-        (ST.ghost && !ST.escaped ? '<div class="gh">\u{1F47B} You are a ghost \u2013 keep doing tasks!</div>' : ''));
+        (ST.ghost && !ST.escaped ? '<div class="gh">' + (n ? '\u{1F47B} You are a ghost \u2013 help your friends to escape!' : '\u{1F47B} You are a ghost \u2013 keep doing tasks!') + '</div>' : ''));
   let job = jobById(ST.job);
   let ab = '<span class="ai">' + job.emoji + '</span><b>' + job.abName + '</b>';
   if (
@@ -2896,6 +2929,7 @@ function hudTick() {
     $('killbtn').className = ST.kcd <= 0.05 && t ? 'hot' : '';
     $('killbtn').style.display = t ? 'flex' : 'none';
   }
+  fun.hud();
   $('clueN').textContent = ST.clues.length;
   let n2 = nearest();
   let pr = $('prompt');
@@ -2978,6 +3012,7 @@ function drawMini() {
   if (ST.scan > 0)
     for (let t of ST.players.values())
       t.id !== ST.id && t.st === 0 && !t.new && ((x.fillStyle = '#7dd3ff'), x.beginPath(), x.arc(t.tx * k, t.tz * k, 3.2, 0, 7), x.fill());
+  fun.drawMini(x, k);
   for (let b of ST.bodies) ((x.fillStyle = '#ff3030'), x.fillText('\u2716', b.x * k, b.z * k + 3));
   x.save();
   x.translate(ST.pos.x * k, ST.pos.z * k);
@@ -3130,6 +3165,7 @@ function update(dt, t) {
       moving = true;
       ST.role === 'killer' && (speed *= 1 + Math.min(0.2, 0.02 * ST.rage));
       ST.sprint > 0 && (speed *= 1.9);
+      fun.F.speedT > 0 && (speed *= 1.45); // power-up
       ST.slowT > 0 && (speed *= 0.55);
       ST.ghost ? (speed *= 1.25) : ST.inGas && (speed *= 0.55);
       let fx = -Math.sin(ST.yaw);
@@ -3168,7 +3204,8 @@ function update(dt, t) {
   let cam = V.camera;
   let shake = ST.jump > 0 ? (Math.random() - 0.5) * 0.08 : 0;
   cam.position.set(p.x, p.y, p.z);
-  cam.rotation.set(ST.pitch + shake, ST.yaw + shake, 0);
+  cam.rotation.set(ST.pitch + shake, ST.yaw + shake, fun.cameraTilt(t));
+  fun.frame(dt, t);
   let sl = scareLvl();
   let fl = 1;
   ST.flick > 0 && sl >= 1 ? (fl = Math.random() < 0.5 ? 0.15 : 1) : sl >= 1 && Math.random() < 0.004 && (ST.flick = 0.3);
@@ -3241,6 +3278,7 @@ function update(dt, t) {
         (u2.legR.rotation.x = -sw),
         (u2.armL.rotation.x = -sw),
         (u2.armR.rotation.x = sw),
+        fun.animateAvatar(pl, dt, t),
         pl.moving > 0.5 && spd > 0.6 && ((pl.stepT += dt), pl.stepT > 0.5))
       ) {
         pl.stepT = 0;
@@ -3342,6 +3380,7 @@ DEBUG &&
   (window.__se = {
     ST: ST,
     V: V,
+    fun: fun,
     backToLobby: backToLobby,
     send: send,
     drop() {
