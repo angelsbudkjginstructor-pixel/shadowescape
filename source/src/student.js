@@ -1,4 +1,5 @@
 import { createFunUI } from './fun.js';
+import { createIntenseUI } from './intense.js';
 import { $ } from './questions.js';
 import {
   onStormFlash,
@@ -10,6 +11,7 @@ import {
   stopAmbient,
   startAmbient,
   escapeMusic,
+  setMusicRate,
   thunderStrike,
   duck,
   setVolume,
@@ -210,6 +212,8 @@ const scareLvl = () => Math.min(ST.scare, ST.myScare);
 const WITH_POS = new Set(['ask', 'kill', 'report', 'emerg', 'ability', 'code', 'warn', 'hatch', 'chest', 'mgdone', 'gpow']);
 // coins, hats, emotes, mini-games, power-ups, ghost powers, events (see fun.js)
 let fun = null;
+// hiding spots, chases, sprint, final 2 minutes (see intense.js)
+let intense = null;
 function send(m) {
   if ((WITH_POS.has(m.t) && ((m.px = +ST.pos.x.toFixed(2)), (m.pz = +ST.pos.z.toFixed(2))), conn && conn.open))
     try {
@@ -217,6 +221,7 @@ function send(m) {
     } catch {}
 }
 fun = createFunUI({ ST, V, $, send, toast, esc, show, showBanner, flash, sfx, scareLvl, makeGhost, closeQuestion });
+intense = createIntenseUI({ ST, V, $, send, toast, esc, flash, sfx, scareLvl, showBanner, setMusicRate });
 $('code').value = (qp.get('room') || '').toUpperCase();
 $('btnJoin').onclick = () => {
   let name = $('nm').value.trim();
@@ -350,7 +355,7 @@ function renderLobby() {
     );
 }
 function onMsg(m) {
-  if (fun.onMsg(m)) return;
+  if (fun.onMsg(m) || intense.onMsg(m)) return;
   switch (m.t) {
     case 'joined':
       joined = true;
@@ -1687,6 +1692,7 @@ function startGame(m) {
   buildWorld();
   applyGraphics();
   fun.start(m);
+  intense.start(m);
   ST.det = m.det || null;
   ST.det && ST.det.cur && setClueMarker(ST.det.cur);
   $('fps').style.display = ST.showFps ? 'block' : 'none';
@@ -1871,6 +1877,7 @@ function onEnd(m) {
   ST.onBreak = false;
   $('lockhint').style.display = 'none';
   document.exitPointerLock && document.exitPointerLock();
+  intense.stop();
   let crewWin = m.winner === 'crew';
   let iAmKiller = ST.role === 'killer';
   let won = crewWin !== iAmKiller;
@@ -2486,6 +2493,7 @@ addEventListener('keydown', (e) => {
       ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && e.preventDefault();
       if (ST.phase === 'play' && !ST.paused && !e.repeat) {
         if (fun.ghostKey(k)) return;
+        if (k === ' ' && !ST.ghost) return intense.sprint();
         if (k === 'x') return fun.usePower();
         if ('1234'.includes(k) && !ST.ghost) return fun.doEmote(+k - 1);
       }
@@ -2593,6 +2601,9 @@ function nearest() {
   let cand = (o) => {
     (!best || o.d < best.d) && (best = o);
   };
+  let hide = intense.nearest();
+  if (hide && hide.only) return hide;
+  hide && cand(hide);
   let chest = fun.nearChest();
   chest && cand(chest);
   if (!ST.ghost && ST.mode === 'classic') {
@@ -2698,6 +2709,7 @@ function nearest() {
 function interact() {
   if (ST.qbox || ST.waitingQ) return;
   let n = nearest();
+  if (n && intense.interact(n)) return;
   n &&
     (n.kind === 'report'
       ? send({
@@ -2930,6 +2942,7 @@ function hudTick() {
     $('killbtn').style.display = t ? 'flex' : 'none';
   }
   fun.hud();
+  intense.hud();
   $('clueN').textContent = ST.clues.length;
   let n2 = nearest();
   let pr = $('prompt');
@@ -3013,6 +3026,7 @@ function drawMini() {
     for (let t of ST.players.values())
       t.id !== ST.id && t.st === 0 && !t.new && ((x.fillStyle = '#7dd3ff'), x.beginPath(), x.arc(t.tx * k, t.tz * k, 3.2, 0, 7), x.fill());
   fun.drawMini(x, k);
+  intense.drawMini(x, k);
   for (let b of ST.bodies) ((x.fillStyle = '#ff3030'), x.fillText('\u2716', b.x * k, b.z * k + 3));
   x.save();
   x.translate(ST.pos.x * k, ST.pos.z * k);
@@ -3149,7 +3163,7 @@ function update(dt, t) {
     for (let p2 of ST.map.hatches) !ST.hatchSeen.has(p2.id) && Math.hypot(p.x - p2.x, p.z - p2.z) < 9 && ST.hatchSeen.add(p2.id);
   let moving = false;
   let speed = WALK;
-  if (free) {
+  if (free && !intense.I.hide) {
     let mx = 0;
     let mz = 0;
     (keys.w || keys.arrowup) && (mz += 1);
@@ -3166,6 +3180,7 @@ function update(dt, t) {
       ST.role === 'killer' && (speed *= 1 + Math.min(0.2, 0.02 * ST.rage));
       ST.sprint > 0 && (speed *= 1.9);
       fun.F.speedT > 0 && (speed *= 1.45); // power-up
+      speed *= intense.speed(ST.sprint > 0 || fun.F.speedT > 0);
       ST.slowT > 0 && (speed *= 0.55);
       ST.ghost ? (speed *= 1.25) : ST.inGas && (speed *= 0.55);
       let fx = -Math.sin(ST.yaw);
@@ -3214,6 +3229,7 @@ function update(dt, t) {
   V.hemi.intensity = V.hemiBase * (ST.ghost ? 1.5 : 1) * (fl === 0 ? 0.25 : 1) * g;
   V.flash.intensity = ST.ghost ? 25 : 60 * (fl < 1 ? 0.2 + 0.8 * fl : 1) * (ST.dark > 0 ? 0 : 1);
   V.lantern.intensity = ST.ghost ? 12 : 7 * (ST.dark > 0 ? 0 : 1);
+  intense.frame(dt, t); // red light, chase drum (after the normal lights are set)
   let lk = (fl === 1 ? 0.8 + 0.2 * Math.sin(t * 2.3) : fl) * (g < 1 ? g * 0.5 : 1);
   if (
     (V.flickMat.color.setScalar((fl === 1 ? 0.75 + 0.25 * Math.sin(t * 2.3) : fl) * (g < 1 ? g : 1)),
@@ -3381,6 +3397,7 @@ DEBUG &&
     ST: ST,
     V: V,
     fun: fun,
+    intense: intense,
     backToLobby: backToLobby,
     send: send,
     drop() {

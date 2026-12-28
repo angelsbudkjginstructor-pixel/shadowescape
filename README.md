@@ -17,17 +17,20 @@ The files at the top of this repo are the finished game. **Do not edit them by h
 |---|---|
 | `teacher.js` | The boss of the game. Keeps the score, checks answers, decides who is caught |
 | `hostfun.js` | Surprise events, power-ups, ghost powers, coins, mannequins, lasers. **Settings are at the top** |
+| `hostintense.js` | Hiding spots, chases and the final 2 minutes. **Settings are at the top** |
 | `student.js` | What each student sees: 3D world, walking, questions |
 | `fun.js` | Shop, hats, emotes, mini-games, ghost box, event banners |
+| `intense.js` | Hiding view, chase effects, sprint bar, red light |
 | `shared.js` | Jobs, hats, emotes and all 13 maps |
 | `questions.js`, `audio.js`, `tex.js` | Questions, sounds, wall and floor pictures |
 
 To build: put the sounds in `source/sounds/` and the pictures in `source/images/` (they are the `.mp3` and `.jpg` files at the top of this repo), then run `npm install` and `bash build.sh`. Copy everything from `dist/` to the top of the repo.
-To test: `node tests/fun_survival.cjs` (also `modes`, `newmaps`, `allmaps`).
+To test: `node tests/fun_survival.cjs` (also `intense`, `modes`, `newmaps`, `minis`, `hideview`, `allmaps`).
 To undo an update: on GitHub open **Commits**, find the version you want, and ask for a revert to it.
 
 ## Change log
 
+- **28 Dec 2026** - Hiding spots in every room, chases with a sprint (Space), and the final 2 minutes (red light, all doors open, faster killer). Can be switched off on the teacher page.
 - **22 Dec 2026** - 4 new maps (Ghost Ship, Abandoned Mall, Cursed Museum, Night Train). Surprise events with teacher buttons, streak power-ups, ghost powers, mini-games in tasks, coins, hats and emotes. Readable source code kept in `source/`.
 - **19 Nov 2026** - Detective mode, own ghost photos, Stormy Graveyard map, lobby song.
 - **5 Nov 2026** - 4 maps, 6 jobs, Survival exit codes.

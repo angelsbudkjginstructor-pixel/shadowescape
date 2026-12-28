@@ -1,0 +1,5 @@
+// Pictures from INSIDE a hiding spot while the killer walks past, on several maps
+const L = require('./lib.cjs'); const { sleep, tp, ok } = L;
+(async () => { const { b, T, S, errs } = await L.setup(['Ali', 'Bella', 'Dina'], { gfx: '1', vp: { width: 960, height: 600 } }); const [A, B, D] = S;
+  for (const m of ['mansion', 'cabin', 'mall', 'train']) { await L.startGame(T, S, 'Dina', m, 'survival', { cfgEvents: false }); const h = await A.evaluate(() => __se.ST.map.hides[4]); await tp(B, 5, 5); await tp(A, h.ox, h.oz); await A.evaluate((id) => __se.send({ t: 'hide', id }), h.id); await tp(D, h.x + h.dx * 4 + h.dz * 0.5, h.z + h.dz * 4 + h.dx * 0.5); await sleep(3300); ok(await A.evaluate(() => __se.ST.danger), m + ': heartbeat while the killer is near'); await A.screenshot({ path: 'shots/in_' + m + '.png' }); await T.evaluate(() => document.getElementById('btnEnd').click()); await sleep(400); await T.click('#btnAgain'); await sleep(500); }
+  await L.done(b, errs); })().catch((e) => { console.error('CRASH', e.message.slice(0, 300)); process.exit(1); });

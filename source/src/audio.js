@@ -272,6 +272,17 @@ const sfx = {
     noise(secs || 4, 'lowpass', 140, 70, 0.35);
     tone('sine', 48, 36, secs || 4, 0.16);
   },
+  // fast low drum while the killer is chasing
+  chaseBeat(n) {
+    tone('sine', n % 2 ? 95 : 72, 38, 0.2, 0.42);
+    if (n % 4 === 0) tone('sawtooth', n % 8 ? 116 : 110, n % 8 ? 116 : 110, 0.5, 0.05);
+  },
+  siren() {
+    for (let i = 0; i < 2; i++) {
+      tone('triangle', 420, 760, 1.1, 0.07, 0, i * 2.2);
+      tone('triangle', 760, 420, 1.1, 0.07, 0, i * 2.2 + 1.1);
+    }
+  },
   coin() {
     tone('square', 988, 988, 0.08, 0.05);
     tone('square', 1319, 1319, 0.22, 0.05, 0, 0.08);
@@ -513,6 +524,10 @@ async function escapeMusic() {
     me.escape && me.escape.gn.gain.setTargetAtTime(0.55, ctx.currentTime, 1),
     me.music && me.music.gn.gain.setTargetAtTime(0.08, ctx.currentTime, 1));
 }
+// faster music in the final minutes. Not on the thunder map: its flashes must stay in step with the sound.
+function setMusicRate(r) {
+  if (amb && amb.music && !amb.thunder && ctx) amb.music.s.playbackRate.setTargetAtTime(r, ctx.currentTime, 0.8);
+}
 function stopAmbient() {
   if ((clearTimeout(ambTimer), sfx.heartLoop(false), !!amb)) {
     for (let n of amb.nodes)
@@ -543,6 +558,7 @@ export {
   escapeMusic,
   thunderStrike,
   duck,
+  setMusicRate,
   setVolume,
   hasFile,
   audioInfo,

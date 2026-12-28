@@ -1278,8 +1278,48 @@ function buildMap(id, opts) {
       yaw: Math.atan2(-(hub.cx - x), -(hub.cz - z)),
     });
   }
+  // ---------- hiding spots: one per room, against a wall, never in the way ----------
+  // They are added last, so the rest of every map stays exactly the same.
+  let hides = [];
+  const HIDE_NAME = { school: 'locker', hospital: 'cabinet', mansion: 'wardrobe', cabin: 'cupboard', asylum: 'locker', hotel: 'wardrobe', bunker: 'locker', carnival: 'costume box', graveyard: 'stone tomb', ship: 'sea cupboard', mall: 'changing room', museum: 'storage case', train: 'luggage cupboard' };
+  rooms.forEach((rm, ri) => {
+    if (rm.kind === 'exit') return;
+    let spots = [];
+    for (let t of [-6.6, 6.6, -5.8, 5.8, -5, 5, -4.2, 4.2])
+      spots.push(
+        { x: rm.cx + t, z: rm.z0 + 0.65, dx: 0, dz: 1, yaw: Math.PI },
+        { x: rm.x1 - 0.65, z: rm.cz + t, dx: -1, dz: 0, yaw: Math.PI / 2 },
+        { x: rm.cx + t, z: rm.z1 - 0.65, dx: 0, dz: -1, yaw: 0 },
+        { x: rm.x0 + 0.65, z: rm.cz + t, dx: 1, dz: 0, yaw: -Math.PI / 2 },
+      );
+    for (let i = 0; i < spots.length; i++) {
+      let o = spots[(i + ri * 5) % spots.length];
+      let w = o.dx ? 0.42 : 0.6;
+      let d = o.dx ? 0.6 : 0.42;
+      let box = { x0: o.x - w, x1: o.x + w, z0: o.z - d, z1: o.z + d };
+      let ox = o.x + o.dx * 1.3;
+      let oz = o.z + o.dz * 1.3;
+      let front = { x0: ox - 0.7, x1: ox + 0.7, z0: oz - 0.7, z1: oz + 0.7 };
+      if (cols.some((c) => overlap(box, c) || overlap(front, c))) continue;
+      let far = (list, r) => (list || []).every((q) => Math.hypot(q.x - o.x, q.z - o.z) > r);
+      if (!far(stations, 2.4) || !far(panels2, 2) || !far(A, 2.6)) continue;
+      if (lasers.some((l) => o.x > l.x0 && o.x < l.x1 && Math.abs(l.z - o.z) < 2)) continue;
+      let c = shade(D.trim, 0.85);
+      B(o.x, 0, o.z, w * 2, 2.25, d * 2, c);
+      let fx = o.x + o.dx * 0.43;
+      let fz = o.z + o.dz * 0.43;
+      let slab = (y, h, len, col) => B(fx, y, fz, o.dx ? 0.04 : len, h, o.dx ? len : 0.04, col);
+      slab(0.1, 2.05, 1.0, shade(c, 0.75));
+      for (let y of [1.45, 1.58, 1.71, 1.84]) slab(y, 0.06, 0.8, 0x050505);
+      GL(fx + o.dx * 0.03 + (o.dx ? 0 : 0.38), 1.0, fz + o.dz * 0.03 + (o.dx ? 0.38 : 0), 0.06, 0.24, 0.06, 0x4ad8c8, 0);
+      C(box.x0, box.z0, box.x1, box.z1);
+      hides.push({ id: hides.length, x: o.x, z: o.z, ox, oz, dx: o.dx, dz: o.dz, yaw: o.yaw, name: HIDE_NAME[id] || 'locker' });
+      break;
+    }
+  });
   return {
     id: id,
+    hides: hides,
     name: D.name,
     emoji: D.emoji,
     D: D,

@@ -229,7 +229,7 @@ export function createFun(h) {
   function moveGhost(dt) {
     const g = G.ev.gh;
     const v = living()
-      .filter((p) => !p.onBreak && G.now > p.spookT)
+      .filter((p) => !p.onBreak && !p.hide && G.now > p.spookT) // hiding helps against the ghost too
       .sort((a, b) => dist(a, g) - dist(b, g))[0];
     if (!v) return;
     const d = dist(v, g);

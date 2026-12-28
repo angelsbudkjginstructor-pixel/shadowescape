@@ -2,6 +2,7 @@ import { sampleQuestions, $, QuestionDeck, shuffle, loadSheet } from './question
 import { Peer } from 'peerjs';
 import { JOBS, buildMap, jobById, roomAt, MAP_LIST, HATS, EMOTES } from './shared.js';
 import { createFun, EVENTS } from './hostfun.js';
+import { createIntense } from './hostintense.js';
 
 const qp = new URLSearchParams(location.search);
 const esc = (s) =>
@@ -133,6 +134,8 @@ const logEv = (s) => {
 };
 // surprise events, power-ups, ghost powers, coins, mini-game checks (see hostfun.js)
 const fun = createFun({ G, send, bcast, plist, dist, logEv, roomAt });
+// hiding spots, chases, final 2 minutes (see hostintense.js)
+const intense = createIntense({ G, send, bcast, plist, dist, logEv, roomAt, onKill, jobById });
 const doorsStr = () => G.doorOpen.map((o) => (o ? '1' : '0')).join('');
 function lobbyMsg() {
   return {
@@ -155,7 +158,7 @@ function onMsg(conn, m) {
   if (!m || !m.t) return;
   if (m.t === 'join') return onJoin(conn, m);
   let p = G.players.get(conn.__pid);
-  if (p)
+  if (p && !intense.blocks(p, m))
     switch ((m.px != null && G.phase === 'play' && !G.paused && !p.escaped && ((p.x = +m.px || 0), (p.z = +m.pz || 0)), m.t)) {
       case 'pick':
         G.phase === 'lobby' &&
@@ -205,6 +208,16 @@ function onMsg(conn, m) {
         break;
       case 'warn':
         onWarn(p);
+        break;
+      // ----- hiding (hostintense.js) -----
+      case 'hide':
+        intense.enter(p, m);
+        break;
+      case 'unhide':
+        intense.leave(p, 'out');
+        break;
+      case 'check':
+        intense.check(p, m);
         break;
       // ----- fun features (hostfun.js) -----
       case 'hat':
@@ -350,6 +363,7 @@ function readCfg() {
   G.cfg.clues = n('cfgClues', 2, 8, 4);
   G.cfg.events = $('cfgEvents').checked;
   G.cfg.minis = $('cfgMinis').checked;
+  G.cfg.intense = $('cfgIntense').checked;
 }
 function questionPool() {
   let pool = G.allQ;
@@ -491,6 +505,7 @@ function startGame() {
     next: 35 + Math.random() * 15,
   };
   fun.reset();
+  intense.reset();
   G.phase = 'play';
   logEv('Game started on ' + G.map.name + (G.cfg.mode === 'survival' ? ' (Survival Mode)' : G.cfg.mode === 'detective' ? ' (Detective Mode)' : ''));
   for (let p of ps) sendStart(p, false);
@@ -533,6 +548,7 @@ function sendStart(p, resume) {
       job: o.job,
       hat: o.hat || '',
     })),
+    int: intense.startInfo(p),
     fun: fun.startInfo(p),
     tasks: p.tasks.map((t) => ({
       sid: t.sid,
@@ -987,6 +1003,7 @@ function hazardTick() {
     }),
       (G.hz.next = G.now + t(45, 65)),
       logEv('Hazard: funhouse mirrors'));
+  else if (e === 'slam' && G.final) G.hz.next = G.now + 60; // doors stay open in the final minutes
   else if (e === 'slam') {
     let n = G.map.doors.filter(
       (r) =>
@@ -1403,7 +1420,7 @@ function newAbility(e, t, n) {
     let o = null;
     for (let l of s) {
       let d = dist(l, e);
-      d < 14 && (!o || d < dist(o, e)) && (o = l);
+      !l.hide && d < 14 && (!o || d < dist(o, e)) && (o = l);
     }
     if (!o)
       return send(e, {
@@ -1444,6 +1461,7 @@ function newAbility(e, t, n) {
 }
 function startMeeting(by, why, victim) {
   fun.endEvent();
+  intense.clearAll();
   G.phase = 'meeting';
   G.mt = {
     stage: 'discuss',
@@ -1612,6 +1630,7 @@ function checkAndEnd() {
 }
 function endGame(winner, reason) {
   hideReveal();
+  intense.clearAll();
   fun.endEvent();
   // coins for everybody who played, more for the winning side
   for (let p of plist()) if (!p.removed) fun.coin(p, (p.role === 'killer') === (winner === 'killer') ? 5 : 2);
@@ -1686,7 +1705,7 @@ setInterval(() => {
     timeUp();
     return;
   }
-  if ((G.phase === 'meeting' && tickMeeting(), hazardTick(), detTick(dt), fun.tick(dt), G.phase === 'play' && !G.paused && G.killer && G.killer.alive))
+  if ((G.phase === 'meeting' && tickMeeting(), hazardTick(), detTick(dt), fun.tick(dt), intense.tick(dt), G.phase === 'play' && !G.paused && G.killer && G.killer.alive))
     for (let p of plist()) {
       if (p.role !== 'crew' || !p.alive || jobById(p.job).ab !== 'danger') continue;
       let near = dist(p, G.killer) < 8;
@@ -1699,7 +1718,7 @@ setInterval(() => {
     }
   let base = {
     t: 's',
-    p: plist().map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.escaped ? 2 : p.alive ? 0 : 1]),
+    p: plist().map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.escaped ? 2 : !p.alive ? 1 : p.hide ? 3 : 0]),
     pr: G.done,
     d: doorsStr(),
     al: runningCount(),
@@ -2200,6 +2219,7 @@ function boot() {
       buildMap: buildMap,
       bcast: bcast,
       fun: fun,
+      intense: intense,
     });
 }
 boot();
